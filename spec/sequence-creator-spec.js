@@ -38,6 +38,8 @@ describe("sequence-creator", () => {
     expect(view.isVisible()).toBe(true);
     expect(view.element.classList.contains("select-list")).toBe(false);
     expect(view.inputDialog.getContentElement()).toBe(view.preview);
+    expect(view.getText()).toBe("");
+    expect(view.textEditor.getModel().getPlaceholderText()).toBe("Examples: 01+2, aa+2, 1^2, 2!");
   });
 
   it("preserves its draft and resumes the preview after reopening", () => {
