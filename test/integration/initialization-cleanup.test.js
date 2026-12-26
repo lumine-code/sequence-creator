@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("sequence-creator initialization cleanup", () => {
   let pack;
 
@@ -6,7 +8,7 @@ describe("sequence-creator initialization cleanup", () => {
       await lumine.packages.unloadPackage("sequence-creator", { serialize: false });
     pack = lumine.packages.loadPackage("sequence-creator");
     pack.initializeForExternalUse("initialization cleanup spec");
-    expect(pack.mainActivationStarted).toBe(false);
+    assert.equal(pack.mainActivationStarted, false);
   });
 
   afterEach(async () => {
@@ -16,19 +18,19 @@ describe("sequence-creator initialization cleanup", () => {
 
   it("deactivates before activation and can activate afterwards", async () => {
     const scope = pack.lifecycleContext.subscriptions;
-    await expectAsync(pack.deactivate()).toBeResolved();
-    expect(scope.disposed).toBe(true);
+    await assert.doesNotReject(pack.deactivate());
+    assert.equal(scope.disposed, true);
     const active = await lumine.packages.activatePackage("sequence-creator");
-    expect(active.mainActivated).toBe(true);
-    expect(active.lifecycleContext.subscriptions.disposed).toBe(false);
+    assert.equal(active.mainActivated, true);
+    assert.equal(active.lifecycleContext.subscriptions.disposed, false);
   });
 
   it("unloads an initialized main before activation", async () => {
     const scope = pack.lifecycleContext.subscriptions;
-    await expectAsync(
+    await assert.doesNotReject(
       lumine.packages.unloadPackage("sequence-creator", { serialize: false }),
-    ).toBeResolved();
-    expect(scope.disposed).toBe(true);
-    expect(lumine.packages.getLoadedPackage("sequence-creator")).toBeUndefined();
+    );
+    assert.equal(scope.disposed, true);
+    assert.equal(lumine.packages.getLoadedPackage("sequence-creator"), undefined);
   });
 });

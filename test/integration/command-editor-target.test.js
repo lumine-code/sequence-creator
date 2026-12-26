@@ -1,13 +1,14 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Sequence Creator command editor targets", () => {
   let first, second, firstPane, secondPane, main;
 
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     for (const operation of ["openExternal", "openPath", "showItemInFolder", "openApplication"]) {
-      if (!jasmine.isSpy(lumine.shell[operation])) spyOn(lumine.shell, operation).and.resolveTo();
+      t.mock.method(lumine.shell, operation, async () => {});
     }
-    if (!jasmine.isSpy(lumine.application.openWindow))
-      spyOn(lumine.application, "openWindow").and.resolveTo();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    globalThis.attachToDOM(lumine.workspace.getElement());
     first = await lumine.workspace.open();
     firstPane = lumine.workspace.paneForItem(first);
     secondPane = firstPane.splitRight();
@@ -18,9 +19,9 @@ describe("Sequence Creator command editor targets", () => {
       editor.addCursorAtBufferPosition([1, 1]);
     }
     firstPane.activate();
-    expect(lumine.workspace.getActiveTextEditor()).toBe(first);
+    assert.equal(lumine.workspace.getActiveTextEditor(), first);
     main = (await lumine.packages.activatePackage("sequence-creator")).mainModule;
-    spyOn(main, "exec").and.callThrough();
+    t.mock.method(main, "exec");
   });
 
   afterEach(async () => {
@@ -35,44 +36,46 @@ describe("Sequence Creator command editor targets", () => {
     lumine.commands.dispatch(target, "sequence-creator:open");
     movePane?.activate();
     await Promise.resolve();
-    expect(main.view.isVisible()).toBe(true);
+    assert.equal(main.view.isVisible(), true);
     main.view.setText("7");
     lumine.commands.dispatch(main.view.element, "core:confirm");
-    expect(main.exec.calls.count()).toBe(1);
-    await main.exec.calls.mostRecent().returnValue;
+    assert.equal(main.exec.mock.callCount(), 1);
+    await main.exec.mock.calls.at(-1).result;
   }
 
   it("inserts into the inactive split editor that invoked the command", async () => {
     await confirm(second.element);
-    expect(second.getText()).toBe("x7\nx8\n");
-    expect(first.getText()).toBe("x\nx\n");
+    assert.equal(second.getText(), "x7\nx8\n");
+    assert.equal(first.getText(), "x\nx\n");
   });
 
   it("keeps the initiating editor while queued modal construction runs", async () => {
     await confirm(first.element, secondPane);
-    expect(first.getText()).toBe("x7\nx8\n");
-    expect(second.getText()).toBe("x\nx\n");
+    assert.equal(first.getText(), "x7\nx8\n");
+    assert.equal(second.getText(), "x\nx\n");
   });
 
   it("does not open a dialog from an unrelated workspace target", async () => {
-    expect(
+    assert.equal(
       lumine.commands.canDispatch(lumine.workspace.getElement(), "sequence-creator:open"),
-    ).toBe(false);
+      false,
+    );
     lumine.commands.dispatch(lumine.workspace.getElement(), "sequence-creator:open");
     await Promise.resolve();
-    expect(main.views.size).toBe(0);
-    expect(first.getText()).toBe("x\nx\n");
-    expect(second.getText()).toBe("x\nx\n");
+    assert.equal(main.views.size, 0);
+    assert.equal(first.getText(), "x\nx\n");
+    assert.equal(second.getText(), "x\nx\n");
   });
   it("leaves readonly editors outside the command and shortcut scope", () => {
     const target = first.getElement();
-    expect(
-      lumine.keymaps.findKeyBindings({ target, command: "sequence-creator:open" }).length,
-    ).toBeGreaterThan(0);
+    assert.ok(
+      lumine.keymaps.findKeyBindings({ target, command: "sequence-creator:open" }).length > 0,
+    );
     target.setAttribute("readonly", "");
-    expect(lumine.commands.canDispatch(target, "sequence-creator:open")).toBe(false);
-    expect(
+    assert.equal(lumine.commands.canDispatch(target, "sequence-creator:open"), false);
+    assert.equal(
       lumine.keymaps.findKeyBindings({ target, command: "sequence-creator:open" }).length,
-    ).toBe(0);
+      0,
+    );
   });
 });
